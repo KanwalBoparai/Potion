@@ -1,0 +1,58 @@
+# ── Node / npm ────────────────────────────────────────────────────────────────
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# ── Build output ──────────────────────────────────────────────────────────────
+dist/
+build/
+.next/
+.expo/
+.expo-shared/
+*.tsbuildinfo
+apps/server/dist/
+apps/mobile/.expo/
+apps/mobile/ios/
+apps/mobile/android/
+
+# ── Secrets ───────────────────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+logs/
+*.log
+dump.rdb
+
+# ── OS / editor ───────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.vscode-test/
+.idea/
+*.swp
+*.swo
+
+# ── Test / coverage ───────────────────────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ── Native / mobile signing ───────────────────────────────────────────────────
+*.orig.*
+*.jks
+*.p12
+*.mobileprovision
+
+# ── Prisma ────────────────────────────────────────────────────────────────────
+# Migrations themselves ARE tracked — they're the source of truth.
+# Only ignore Prisma-generated client output.
+apps/server/prisma/.tmp/
+
+# ── Backups / scratch ─────────────────────────────────────────────────────────
+*.bak
+*.tmp
+prototype.v1.html.bak

@@ -1,0 +1,28 @@
+{
+  "name": "potion",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "apps/mobile",
+    "apps/server",
+    "packages/shared"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "mobile": "npm run start --workspace=apps/mobile",
+    "server": "npm run dev --workspace=apps/server",
+    "server:migrate": "npm run migrate --workspace=apps/server",
+    "server:generate": "npm run generate --workspace=apps/server",
+    "server:seed": "npm run seed --workspace=apps/server",
+    "server:studio": "npm run studio --workspace=apps/server",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:reset": "docker-compose down -v && docker-compose up -d",
+    "setup": "npm install && npm run docker:up && npm run server:generate && npm run server:migrate && npm run server:seed"
+  },
+  "devDependencies": {
+    "typescript": "^5.3.3"
+  }
+}
