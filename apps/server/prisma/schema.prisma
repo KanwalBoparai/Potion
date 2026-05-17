@@ -1,0 +1,420 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─── Enums ────────────────────────────────────────────────────────────────────
+
+enum Gender {
+  MAN
+  WOMAN
+  NONBINARY
+  OTHER
+}
+
+enum SwipeAction {
+  LIKE
+  PASS
+}
+
+enum MatchStatus {
+  PENDING_RAPIDFIRE
+  RAPIDFIRE_IN_PROGRESS
+  CHAT_UNLOCKED
+  REJECTED
+  EXPIRED
+}
+
+enum RapidFireStatus {
+  WAITING
+  IN_PROGRESS
+  COMPLETED
+  EXPIRED
+}
+
+enum VenueZone {
+  ENTRANCE
+  BAR
+  DANCE_FLOOR
+  UPSTAIRS
+  PATIO
+  OTHER
+}
+
+enum NotificationType {
+  NEW_MATCH
+  RAPIDFIRE_INVITE
+  NEW_MESSAGE
+  LIKED_YOU
+  RAPIDFIRE_RESULT
+  MATCH_EXPIRED
+}
+
+enum PremiumTier {
+  FREE
+  POTION_PLUS
+}
+
+enum MessageType {
+  TEXT
+  SYSTEM
+}
+
+// ─── User & Auth ──────────────────────────────────────────────────────────────
+
+model User {
+  id               String      @id @default(cuid())
+  phone            String      @unique
+  premiumTier      PremiumTier @default(FREE)
+  premiumExpiresAt DateTime?
+  revenueCatId     String?     @unique
+  pushToken        String?
+  isActive         Boolean     @default(true)
+  isBanned         Boolean     @default(false)
+  lastActiveAt     DateTime    @default(now())
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  profile          Profile?
+  photos           Photo[]
+  swipesGiven      Swipe[]           @relation("SwipeGiver")
+  swipesReceived   Swipe[]           @relation("SwipeReceiver")
+  matchesAsUser1   Match[]           @relation("MatchUser1")
+  matchesAsUser2   Match[]           @relation("MatchUser2")
+  rapidFireAnswers RapidFireAnswer[]
+  messagesSent     Message[]
+  checkIns         CheckIn[]
+  notifications    Notification[]
+  dailyUsage       DailyUsage[]
+  refreshTokens    RefreshToken[]
+  blocksMade       Block[]   @relation("Blocker")
+  blocksReceived   Block[]   @relation("Blocked")
+  reportsMade      Report[]  @relation("Reporter")
+  reportsReceived  Report[]  @relation("Reported")
+
+  @@index([lastActiveAt])
+  @@index([premiumTier])
+  @@map("users")
+}
+
+// Stored in DB; Redis also caches valid tokens for fast auth checks
+model RefreshToken {
+  id        String    @id @default(cuid())
+  userId    String
+  token     String    @unique
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+// ─── Profile ──────────────────────────────────────────────────────────────────
+
+model Profile {
+  id                String    @id @default(cuid())
+  userId            String    @unique
+  name              String    @db.VarChar(50)
+  birthdate         DateTime  @db.Date
+  gender            Gender
+  bio               String?   @db.VarChar(500)
+  // Matching preferences
+  genderPref        Gender[]
+  ageMin            Int       @default(18)
+  ageMax            Int       @default(99)
+  maxDistanceKm     Int       @default(25)
+  // Last known location — stored for feed queries, updated on app open
+  // PRIVACY: never exposed to other users; used only for server-side distance calc
+  latitude          Float?
+  longitude         Float?
+  locationUpdatedAt DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interests UserInterest[]
+
+  @@index([gender])
+  @@index([latitude, longitude])
+  @@map("profiles")
+}
+
+model Interest {
+  id       String @id @default(cuid())
+  name     String @unique @db.VarChar(50)
+  category String @db.VarChar(50)
+
+  users UserInterest[]
+
+  @@index([category])
+  @@map("interests")
+}
+
+model UserInterest {
+  profileId  String
+  interestId String
+
+  profile  Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  interest Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
+
+  @@id([profileId, interestId])
+  @@map("user_interests")
+}
+
+// ─── Photos ───────────────────────────────────────────────────────────────────
+
+model Photo {
+  id        String   @id @default(cuid())
+  userId    String
+  s3Key     String   @unique
+  url       String
+  order     Int      @db.SmallInt
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, order])
+  @@map("photos")
+}
+
+// ─── Swiping & Matching ───────────────────────────────────────────────────────
+
+model Swipe {
+  id        String      @id @default(cuid())
+  swiperId  String
+  swipedId  String
+  action    SwipeAction
+  createdAt DateTime    @default(now())
+
+  swiper User @relation("SwipeGiver", fields: [swiperId], references: [id], onDelete: Cascade)
+  swiped User @relation("SwipeReceiver", fields: [swipedId], references: [id], onDelete: Cascade)
+
+  @@unique([swiperId, swipedId])
+  @@index([swipedId, action]) // "who liked me" query
+  @@index([createdAt])
+  @@map("swipes")
+}
+
+model Match {
+  id             String      @id @default(cuid())
+  user1Id        String
+  user2Id        String
+  status         MatchStatus @default(PENDING_RAPIDFIRE)
+  chatUnlockedAt DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  user1            User              @relation("MatchUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2            User              @relation("MatchUser2", fields: [user2Id], references: [id], onDelete: Cascade)
+  rapidFireSession RapidFireSession?
+  messages         Message[]
+
+  // user1Id is always the lower cuid to prevent duplicate pairs
+  @@unique([user1Id, user2Id])
+  @@index([user1Id, status])
+  @@index([user2Id, status])
+  @@index([status, updatedAt])
+  @@map("matches")
+}
+
+// ─── Rapid-fire ───────────────────────────────────────────────────────────────
+
+model RapidFireSession {
+  id          String          @id @default(cuid())
+  matchId     String          @unique
+  status      RapidFireStatus @default(WAITING)
+  user1Vote   Boolean?
+  user2Vote   Boolean?
+  votedAt     DateTime?
+  expiresAt   DateTime
+  completedAt DateTime?
+  createdAt   DateTime        @default(now())
+
+  match     Match               @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  questions RapidFireQuestion[]
+  answers   RapidFireAnswer[]
+
+  @@index([status])
+  @@index([expiresAt]) // for cleanup job
+  @@map("rapid_fire_sessions")
+}
+
+model RapidFireQuestion {
+  id        String @id @default(cuid())
+  sessionId String
+  text      String @db.VarChar(280)
+  order     Int    @db.SmallInt
+
+  session RapidFireSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  answers RapidFireAnswer[]
+
+  @@unique([sessionId, order])
+  @@map("rapid_fire_questions")
+}
+
+model RapidFireAnswer {
+  id          String   @id @default(cuid())
+  sessionId   String
+  questionId  String
+  userId      String
+  answer      String   @db.VarChar(280)
+  submittedAt DateTime @default(now())
+
+  session  RapidFireSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  question RapidFireQuestion @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  user     User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, questionId, userId])
+  @@index([sessionId])
+  @@map("rapid_fire_answers")
+}
+
+// ─── Chat ─────────────────────────────────────────────────────────────────────
+
+model Message {
+  id        String      @id @default(cuid())
+  matchId   String
+  senderId  String
+  text      String      @db.VarChar(1000)
+  type      MessageType @default(TEXT)
+  readAt    DateTime?
+  createdAt DateTime    @default(now())
+
+  match  Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  sender User  @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([matchId, createdAt]) // paginated chat fetch
+  @@index([senderId])
+  @@map("messages")
+}
+
+// ─── Venues & Check-ins ───────────────────────────────────────────────────────
+
+model Venue {
+  id           String   @id @default(cuid())
+  name         String   @db.VarChar(100)
+  address      String
+  latitude     Float
+  longitude    Float
+  radiusMeters Int      @default(150)
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  checkIns CheckIn[]
+
+  @@index([latitude, longitude])
+  @@index([isActive])
+  @@map("venues")
+}
+
+model CheckIn {
+  id        String    @id @default(cuid())
+  userId    String
+  venueId   String
+  zone      VenueZone @default(OTHER)
+  createdAt DateTime  @default(now())
+  expiresAt DateTime  // 3 hours after check-in
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  venue Venue @relation(fields: [venueId], references: [id], onDelete: Cascade)
+
+  @@index([venueId, expiresAt]) // "who's here now" query
+  @@index([userId])
+  @@map("check_ins")
+}
+
+// ─── Notifications ────────────────────────────────────────────────────────────
+
+model Notification {
+  id        String           @id @default(cuid())
+  userId    String
+  type      NotificationType
+  title     String           @db.VarChar(100)
+  body      String           @db.VarChar(300)
+  data      Json             @default("{}")
+  readAt    DateTime?
+  sentAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@index([userId, readAt]) // unread count query
+  @@map("notifications")
+}
+
+// ─── Rate limiting (free tier) ────────────────────────────────────────────────
+
+model DailyUsage {
+  id             String   @id @default(cuid())
+  userId         String
+  date           DateTime @db.Date
+  matchCount     Int      @default(0)
+  rapidFireCount Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, date])
+  @@index([date]) // cleanup job
+  @@map("daily_usage")
+}
+
+// ─── Trust & Safety ───────────────────────────────────────────────────────────
+
+enum ReportReason {
+  HARASSMENT
+  INAPPROPRIATE_PHOTOS
+  SPAM
+  FAKE_PROFILE
+  UNDERAGE
+  OTHER
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  ACTIONED
+  DISMISSED
+}
+
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockerId])
+  @@index([blockedId])
+  @@map("blocks")
+}
+
+model Report {
+  id          String       @id @default(cuid())
+  reporterId  String
+  reportedId  String
+  reason      ReportReason
+  details     String?      @db.VarChar(1000)
+  status      ReportStatus @default(OPEN)
+  reviewedAt  DateTime?
+  reviewerNote String?     @db.VarChar(500)
+  createdAt   DateTime     @default(now())
+
+  reporter User @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reported User @relation("Reported", fields: [reportedId], references: [id], onDelete: Cascade)
+
+  @@index([reportedId, status])  // mod queue: open reports per user
+  @@index([status, createdAt])   // mod queue: oldest open first
+  @@map("reports")
+}
