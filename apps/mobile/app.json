@@ -1,0 +1,95 @@
+{
+  "expo": {
+    "name": "Potion",
+    "slug": "potion",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "potion",
+    "userInterfaceStyle": "dark",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#15110F"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/replace-with-eas-project-id",
+      "fallbackToCacheTimeout": 0,
+      "checkAutomatically": "ON_LOAD"
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.potion.app",
+      "associatedDomains": [
+        "applinks:potion.app",
+        "applinks:link.potion.app"
+      ],
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Potion needs your location to show you who's at the same venue. We never share your coordinates — only venue names.",
+        "NSPhotoLibraryUsageDescription": "Potion needs access to your photos so you can set a profile picture.",
+        "NSCameraUsageDescription": "Potion needs your camera to take profile photos.",
+        "NSMicrophoneUsageDescription": "Potion needs your microphone to record your 15-second voice intro.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#15110F"
+      },
+      "package": "com.potion.app",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "CAMERA",
+        "RECORD_AUDIO"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "potion.app", "pathPrefix": "/" },
+            { "scheme": "https", "host": "link.potion.app", "pathPrefix": "/" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Potion uses your location only when you choose to check in at a venue.",
+          "isIosBackgroundLocationEnabled": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Potion needs access to your photos to set a profile picture.",
+          "cameraPermission": "Potion needs your camera to take profile photos."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#E8763A",
+          "sounds": []
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "replace-with-eas-project-id"
+      }
+    }
+  }
+}
