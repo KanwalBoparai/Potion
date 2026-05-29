@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Potion — Interactive Prototype v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Crimson+Pro:ital,wght@1,400;1,600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  :root {
+    /* Refined brutalism — warm dark + amber */
+    --canvas: #15110F;
+    --surface: #1F1A17;
+    --surface-2: #2A2320;
+    --surface-3: #3A312C;
+    --border: #3A312C;
+    --border-strong: #5C4F46;
+
+    --primary: #E8763A;        /* amber — the potion */
+    --primary-deep: #B5571F;
+    --hot: #C8377A;            /* bruised magenta */
+    --cool: #6FB5C9;           /* desaturated cyan */
+    --live: #B8FF5C;           /* acid green pulse */
+
+    --text: #F5EFE6;
+    --text-muted: #A39989;
+    --text-subtle: #6B5F55;
+
+    --serif: 'Crimson Pro', serif;
+    --display: 'Space Grotesk', sans-serif;
+    --body: 'Inter', sans-serif;
+  }
+
+  body {
+    background:
+      radial-gradient(ellipse 60% 50% at 20% 10%, rgba(232,118,58,0.10) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 90%, rgba(200,55,122,0.08) 0%, transparent 60%),
+      #0B0908;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    font-family: var(--body);
+    overflow: hidden;
+    gap: 20px;
+    color: var(--text);
+  }
+
+  /* ── Device scene wrapper ─────────────────────────── */
+  .device-scene {
+    display: flex; flex-direction: column;
+    align-items: center; gap: 18px;
+    transform-origin: center center;
+  }
+  .device-label {
+    display: flex; align-items: center; gap: 10px;
+    color: rgba(245,239,230,0.45);
+    font-family: var(--display);
+    font-size: 11px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase;
+  }
+  .device-label::before, .device-label::after {
+    content: ''; width: 40px; height: 1px;
+    background: rgba(245,239,230,0.18);
+  }
+  .device-hint {
+    color: var(--text-subtle); font-size: 12px; font-family: var(--display);
+    letter-spacing: 0.3px;
+  }
+
+  /* ── iPhone frame ──────────────────────────────────── */
+  .device-frame { width: 423px; height: 904px; position: relative; flex-shrink: 0; }
+  .device-body {
+    position: absolute; inset: 0; border-radius: 58px;
+    background: linear-gradient(165deg, #3a3a3c 0%, #242426 8%, #1c1c1e 18%, #2c2c2e 32%, #1c1c1e 48%, #2a2a2c 64%, #1c1c1e 78%, #2e2e30 90%, #1e1e20 100%);
+    box-shadow:
+      inset 0 0 0 0.5px rgba(255,255,255,0.22),
+      inset 1px 0 0 rgba(255,255,255,0.1),
+      inset -1px 0 0 rgba(255,255,255,0.05),
+      inset 0 1px 0 rgba(255,255,255,0.14),
+      inset 0 -1px 0 rgba(0,0,0,0.6),
+      0 0 0 1px rgba(0,0,0,0.95),
+      0 0 0 2px rgba(15,15,17,0.9),
+      0 30px 80px rgba(0,0,0,0.7);
+  }
+  .btn-action { position: absolute; left: -2.5px; top: 152px; width: 4px; height: 32px; background: linear-gradient(to right, #1a1a1c, #2c2c2e, #1a1a1c); border-radius: 2px 0 0 2px; }
+  .btn-vol-up { position: absolute; left: -2.5px; top: 196px; width: 4px; height: 62px; background: linear-gradient(to right, #1a1a1c, #2c2c2e, #1a1a1c); border-radius: 2px 0 0 2px; }
+  .btn-vol-down { position: absolute; left: -2.5px; top: 270px; width: 4px; height: 62px; background: linear-gradient(to right, #1a1a1c, #2c2c2e, #1a1a1c); border-radius: 2px 0 0 2px; }
+  .btn-power { position: absolute; right: -2.5px; top: 220px; width: 4px; height: 96px; background: linear-gradient(to left, #1a1a1c, #2c2c2e, #1a1a1c); border-radius: 0 2px 2px 0; }
+  .device-bottom { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 32px; }
+  .usbc-port { width: 36px; height: 6px; background: #060608; border-radius: 4px; box-shadow: inset 0 1px 1px rgba(0,0,0,0.9); }
+  .speaker-holes { display: flex; gap: 5px; }
+  .speaker-holes span { width: 4px; height: 4px; background: #060608; border-radius: 50%; box-shadow: inset 0 0 1px rgba(0,0,0,0.9); }
+  .dynamic-island {
+    position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+    width: 124px; height: 36px; background: #000; border-radius: 22px; z-index: 50;
+  }
+  .dynamic-island::after {
+    content: ''; position: absolute; right: 14px; top: 50%; transform: translateY(-50%);
+    width: 8px; height: 8px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #1a0a0a, #050202);
+  }
+
+  /* ── Phone screen ──────────────────────────────────── */
+  .phone {
+    position: absolute; top: 14px; left: 15px;
+    width: 393px; height: 852px;
+    background: var(--canvas); border-radius: 46px;
+    overflow: hidden;
+  }
+  .status-bar-overlay {
+    position: absolute; top: 0; left: 0; right: 0; height: 56px; z-index: 40;
+    display: flex; justify-content: space-between; align-items: flex-end;
+    padding: 0 32px 6px; color: var(--text);
+    font-family: var(--display); font-weight: 700; font-size: 16px;
+    pointer-events: none;
+  }
+  .status-right { display: flex; align-items: center; gap: 6px; }
+  .battery { width: 26px; height: 12px; border: 1.5px solid var(--text); border-radius: 3px; position: relative; padding: 1.5px; }
+  .battery::after { content:''; position: absolute; right: -3.5px; top: 3px; width: 2px; height: 5px; background: var(--text); border-radius: 0 1px 1px 0; }
+  .battery-fill { height: 100%; background: var(--live); border-radius: 1px; width: 70%; }
+  .safe-top { height: 56px; flex-shrink: 0; }
+
+  /* ── Screen container ──────────────────────────────── */
+  .screen-wrap { position: relative; width: 100%; height: 100%; }
+  .screen {
+    position: absolute; inset: 0;
+    display: none; flex-direction: column;
+    background: var(--canvas);
+    opacity: 0; transform: translateX(20px);
+    transition: opacity .25s ease, transform .25s ease;
+  }
+  .screen.active { display: flex; opacity: 1; transform: translateX(0); }
+  .screen.slide-left { transform: translateX(-20px); opacity: 0; }
+
+  /* ── Top bar / wordmark ────────────────────────────── */
+  .topbar {
+    padding: 4px 22px 12px;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .wordmark {
+    font-family: var(--display); font-weight: 700;
+    font-size: 26px; letter-spacing: -0.5px; color: var(--text);
+  }
+  .wordmark .accent { font-family: var(--serif); font-style: italic; font-weight: 600; color: var(--primary); }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--surface); border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text); font-size: 18px; cursor: pointer;
+    box-shadow: 3px 3px 0 0 var(--border);
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .icon-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 0 var(--border); }
+  .screen-title {
+    font-family: var(--display); font-weight: 700; font-size: 32px;
+    line-height: 1.05; letter-spacing: -0.8px;
+  }
+  .screen-eyebrow {
+    font-family: var(--display); font-size: 11px; font-weight: 600;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  /* ── Bottom tab bar ────────────────────────────────── */
+  .tab-bar {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 76px;
+    background: var(--surface); border-top: 2px solid var(--border);
+    display: flex; align-items: flex-start; justify-content: space-around;
+    padding: 10px 18px 0; z-index: 10;
+  }
+  .tab-btn {
+    flex: 1; background: none; border: none; cursor: pointer;
+    padding: 4px 0; display: flex; flex-direction: column;
+    align-items: center; gap: 4px;
+    color: var(--text-subtle); font-family: var(--display);
+    font-size: 9px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase;
+  }
+  .tab-icon {
+    font-size: 22px; line-height: 1; filter: grayscale(1) opacity(0.6);
+    transition: filter 0.2s;
+  }
+  .tab-btn.active { color: var(--primary); }
+  .tab-btn.active .tab-icon { filter: none; }
+  .tab-dot {
+    width: 4px; height: 4px; border-radius: 2px;
+    background: transparent; transition: background 0.2s;
+  }
+  .tab-btn.active .tab-dot { background: var(--primary); }
+
+  /* ── Core "sticker" card ─────────────────────────── */
+  .sticker-card {
+    background: var(--surface);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    box-shadow: 5px 5px 0 0 var(--border);
+    padding: 18px;
+    transition: transform 0.18s, box-shadow 0.18s;
+  }
+  .sticker-card.tap:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 0 var(--border); }
+  .sticker-card.accent { box-shadow: 5px 5px 0 0 var(--primary); border-color: var(--primary); }
+  .sticker-card.hot { box-shadow: 5px 5px 0 0 var(--hot); border-color: var(--hot); }
+  .sticker-card.live { box-shadow: 5px 5px 0 0 var(--live); border-color: var(--live); }
+
+  /* ── Buttons ──────────────────────────────────────── */
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 8px; padding: 14px 22px; border-radius: 14px;
+    font-family: var(--display); font-weight: 700; font-size: 15px;
+    letter-spacing: 0.3px; cursor: pointer;
+    border: 2px solid var(--border-strong);
+    background: var(--surface-2); color: var(--text);
+    transition: transform 0.15s, box-shadow 0.15s;
+    box-shadow: 4px 4px 0 0 var(--border);
+  }
+  .btn:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 0 var(--border); }
+  .btn.primary { background: var(--primary); color: #1a0d04; border-color: #1a0d04; box-shadow: 4px 4px 0 0 #1a0d04; }
+  .btn.primary:active { box-shadow: 2px 2px 0 0 #1a0d04; }
+  .btn.hot { background: var(--hot); color: #fff; border-color: #2A0A18; box-shadow: 4px 4px 0 0 #2A0A18; }
+  .btn.ghost { background: transparent; }
+  .btn.full { width: 100%; }
+  .btn.sm { padding: 10px 16px; font-size: 13px; border-radius: 10px; box-shadow: 3px 3px 0 0 var(--border); }
+  .btn.sm:active { box-shadow: 1px 1px 0 0 var(--border); }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    background: var(--surface-2); border: 1.5px solid var(--border);
+    font-family: var(--display); font-size: 11px; font-weight: 600;
+    color: var(--text-muted); letter-spacing: 0.5px;
+  }
+  .chip.live { background: rgba(184,255,92,0.10); border-color: var(--live); color: var(--live); }
+  .chip.amber { background: rgba(232,118,58,0.10); border-color: var(--primary); color: var(--primary); }
+  .chip.hot { background: rgba(200,55,122,0.10); border-color: var(--hot); color: var(--hot); }
+
+  /* ── Live pulse dot ──────────────────────────────── */
+  .pulse-dot {
+    width: 8px; height: 8px; border-radius: 50%; background: var(--live);
+    box-shadow: 0 0 0 0 rgba(184,255,92,0.6);
+    animation: pulse 1.6s cubic-bezier(.5,0,.5,1) infinite;
+  }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(184,255,92,0.6); }
+    70% { box-shadow: 0 0 0 10px rgba(184,255,92,0); }
+    100% { box-shadow: 0 0 0 0 rgba(184,255,92,0); }
+  }
+
+  /* ── VENUE MAP screen (home) ─────────────────────── */
+  #venueMap .map-canvas {
+    position: relative;
+    margin: 0 22px;
+    height: 320px;
+    border-radius: 18px;
+    border: 2px solid var(--border);
+    background:
+      radial-gradient(circle at 30% 40%, rgba(232,118,58,0.12), transparent 50%),
+      radial-gradient(circle at 70% 70%, rgba(200,55,122,0.10), transparent 50%),
+      repeating-linear-gradient(45deg, #1a1614 0, #1a1614 1px, #15110F 1px, #15110F 24px),
+      repeating-linear-gradient(-45deg, #1a1614 0, #1a1614 1px, #15110F 1px, #15110F 24px),
+      #15110F;
+    box-shadow: 5px 5px 0 0 var(--border);
+    overflow: hidden;
+  }
+  .map-streets::before, .map-streets::after {
+    content: ''; position: absolute; background: var(--surface-3); opacity: 0.7;
+  }
+  .map-streets::before { left: 0; right: 0; top: 38%; height: 8px; transform: rotate(-3deg); }
+  .map-streets::after { top: 0; bottom: 0; left: 60%; width: 8px; transform: rotate(2deg); }
+  .map-pin {
+    position: absolute;
+    transform: translate(-50%, -100%);
+    display: flex; flex-direction: column; align-items: center;
+    cursor: pointer;
+  }
+  .pin-bubble {
+    background: var(--surface);
+    border: 2.5px solid var(--text);
+    border-radius: 999px;
+    padding: 6px 10px;
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--display); font-weight: 700; font-size: 13px; color: var(--text);
+    box-shadow: 3px 3px 0 0 #000;
+    white-space: nowrap;
+  }
+  .pin-bubble.live { background: var(--live); color: #0a1700; border-color: #0a1700; }
+  .pin-bubble.hot { background: var(--hot); color: #fff; border-color: #2A0A18; }
+  .pin-bubble.amber { background: var(--primary); color: #1a0d04; border-color: #1a0d04; }
+  .pin-stem {
+    width: 2px; height: 8px; background: var(--text); margin-top: -1px;
+  }
+  .pin-bubble.live + .pin-stem { background: #0a1700; }
+  .pin-bubble.hot + .pin-stem { background: #2A0A18; }
+  .pin-bubble.amber + .pin-stem { background: #1a0d04; }
+
+  .map-pin .pulse-aura {
+    position: absolute; top: -6px; left: 50%; transform: translateX(-50%);
+    width: 50px; height: 50px; border-radius: 50%;
+    background: rgba(184,255,92,0.25);
+    animation: aura 2s ease-out infinite;
+  }
+  @keyframes aura {
+    0% { transform: translateX(-50%) scale(0.4); opacity: 0.7; }
+    100% { transform: translateX(-50%) scale(1.4); opacity: 0; }
+  }
+
+  .you-here {
+    position: absolute; transform: translate(-50%, -50%);
+    width: 16px; height: 16px; border-radius: 50%;
+    background: var(--cool); border: 3px solid var(--canvas);
+    box-shadow: 0 0 0 2px var(--cool);
+  }
+
+  .venue-list { padding: 16px 22px 96px; display: flex; flex-direction: column; gap: 14px; }
+  .venue-row {
+    display: flex; gap: 14px; align-items: stretch;
+    padding: 14px;
+    background: var(--surface); border: 2px solid var(--border); border-radius: 14px;
+    box-shadow: 4px 4px 0 0 var(--border);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .venue-row:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 0 var(--border); }
+  .venue-row.live { border-color: var(--live); box-shadow: 4px 4px 0 0 var(--live); }
+  .venue-thumb {
+    width: 64px; height: 64px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+    border: 2px solid var(--border-strong);
+  }
+  .venue-thumb.bar { background: linear-gradient(135deg, #3A2418, #1F1410); }
+  .venue-thumb.club { background: linear-gradient(135deg, #2A1A2E, #1F1018); }
+  .venue-thumb.cafe { background: linear-gradient(135deg, #2E2418, #18130E); }
+  .venue-thumb.jazz { background: linear-gradient(135deg, #18243A, #0F1827); }
+  .venue-info { flex: 1; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .venue-name { font-family: var(--display); font-weight: 700; font-size: 17px; line-height: 1.2; }
+  .venue-meta { color: var(--text-muted); font-size: 12px; font-family: var(--display); letter-spacing: 0.2px; }
+  .venue-count {
+    align-self: flex-start;
+    display: flex; align-items: center; gap: 6px;
+    margin-top: 4px;
+  }
+  .venue-count .num {
+    font-family: var(--display); font-weight: 700; font-size: 13px; color: var(--text);
+  }
+  .venue-vibes { display: flex; gap: 4px; margin-top: 2px; }
+  .venue-vibe-chip {
+    font-family: var(--serif); font-style: italic; font-size: 11px;
+    color: var(--text-muted);
+  }
+  .venue-vibe-chip:not(:last-child)::after { content: ' · '; }
+
+  /* ── VENUE DETAIL bottom sheet ───────────────────── */
+  #venueDetail .sheet-hero {
+    height: 220px; position: relative;
+    background: linear-gradient(135deg, #3A2418, #1F1410);
+    display: flex; align-items: flex-end; padding: 22px;
+  }
+  #venueDetail .sheet-hero::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(to top, var(--canvas) 0%, transparent 50%);
+  }
+  #venueDetail .hero-content { position: relative; z-index: 2; }
+  #venueDetail .back-btn {
+    position: absolute; top: 56px; left: 18px; z-index: 10;
+    width: 40px; height: 40px; border-radius: 12px;
+    background: rgba(21,17,15,0.7); backdrop-filter: blur(20px);
+    border: 2px solid rgba(245,239,230,0.2);
+    color: var(--text); font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  #venueDetail .sheet-body {
+    padding: 0 22px 96px; margin-top: -20px;
+    display: flex; flex-direction: column; gap: 18px;
+  }
+  .here-now-bar {
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--surface); border: 2px solid var(--live);
+    border-radius: 14px; padding: 14px 18px;
+    box-shadow: 4px 4px 0 0 var(--live);
+  }
+  .here-now-bar .label {
+    font-family: var(--display); font-size: 11px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 2px; color: var(--live);
+  }
+  .here-now-bar .count {
+    font-family: var(--display); font-weight: 700; font-size: 26px; color: var(--text);
+    margin-top: 2px;
+  }
+  .person-row {
+    display: flex; gap: 14px; align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .person-row:last-child { border-bottom: none; }
+  .avatar {
+    width: 52px; height: 52px; border-radius: 14px;
+    flex-shrink: 0; border: 2px solid var(--border-strong);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--text);
+    box-shadow: 2px 2px 0 0 var(--border);
+  }
+  .av-amber { background: linear-gradient(135deg, var(--primary), var(--primary-deep)); }
+  .av-hot { background: linear-gradient(135deg, var(--hot), #8A1F4E); }
+  .av-cool { background: linear-gradient(135deg, var(--cool), #3F7B8E); }
+  .av-cream { background: linear-gradient(135deg, #D9C8A0, #8A7A55); color: #1a0d04; }
+  .person-info { flex: 1; min-width: 0; }
+  .person-name { font-family: var(--display); font-weight: 700; font-size: 16px; }
+  .person-prompt {
+    margin-top: 2px; font-family: var(--serif); font-style: italic;
+    font-size: 14px; color: var(--text-muted); line-height: 1.3;
+  }
+  .voice-btn {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: var(--surface-2); border: 2px solid var(--border-strong);
+    color: var(--primary); font-size: 18px; cursor: pointer;
+    flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  }
+
+  /* ── PROFILE: Hinge-style prompt grid ──────────── */
+  #profile .pf-top {
+    padding: 4px 22px 16px;
+    display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  }
+  #profile .pf-id { display: flex; align-items: center; gap: 12px; }
+  #profile .pf-avatar {
+    width: 56px; height: 56px; border-radius: 18px;
+    background: linear-gradient(135deg, var(--hot), #8A1F4E);
+    border: 2px solid var(--text); color: var(--text);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--display); font-weight: 700; font-size: 22px;
+    box-shadow: 3px 3px 0 0 var(--border);
+  }
+  #profile .pf-name { font-family: var(--display); font-weight: 700; font-size: 22px; line-height: 1; }
+  #profile .pf-sub { font-family: var(--display); font-size: 12px; color: var(--text-muted); margin-top: 4px; letter-spacing: 0.3px; }
+  .voice-intro {
+    margin: 0 22px 16px;
+    padding: 16px 18px;
+    background: var(--surface); border: 2px solid var(--primary); border-radius: 14px;
+    box-shadow: 4px 4px 0 0 var(--primary);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .voice-play {
+    width: 50px; height: 50px; border-radius: 14px;
+    background: var(--primary); color: #1a0d04;
+    border: 2px solid #1a0d04;
+    font-size: 22px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+  }
+  .voice-meta { flex: 1; }
+  .voice-label { font-family: var(--display); font-size: 10px; font-weight: 700; color: var(--primary); letter-spacing: 2px; text-transform: uppercase; }
+  .voice-title { font-family: var(--serif); font-style: italic; font-size: 18px; color: var(--text); margin-top: 2px; line-height: 1.15; }
+  .voice-wave {
+    display: flex; align-items: center; gap: 2px; height: 24px;
+  }
+  .voice-wave span {
+    width: 2px; background: var(--primary); border-radius: 1px;
+  }
+
+  .prompt-grid {
+    padding: 0 22px 96px;
+    display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  }
+  .prompt-cell {
+    border-radius: 14px; border: 2px solid var(--border);
+    background: var(--surface);
+    box-shadow: 4px 4px 0 0 var(--border);
+    overflow: hidden;
+    position: relative;
+    cursor: pointer;
+    min-height: 160px;
+    display: flex; flex-direction: column;
+  }
+  .prompt-cell.wide { grid-column: 1 / -1; }
+  .prompt-cell.tall { min-height: 220px; }
+  .prompt-cell.photo {
+    background: linear-gradient(135deg, #3A2418, #1F1410);
+    align-items: center; justify-content: center;
+    font-size: 64px;
+  }
+  .prompt-cell.photo.hot { background: linear-gradient(135deg, var(--hot), #8A1F4E); }
+  .prompt-cell.photo.cool { background: linear-gradient(135deg, var(--cool), #3F7B8E); }
+  .prompt-cell.photo.amber { background: linear-gradient(135deg, var(--primary), var(--primary-deep)); }
+  .prompt-cell.text { padding: 14px; }
+  .prompt-cell .prompt-q {
+    font-family: var(--display); font-size: 11px; font-weight: 700;
+    color: var(--primary); letter-spacing: 1.5px; text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .prompt-cell .prompt-a {
+    font-family: var(--serif); font-style: italic; font-size: 16px;
+    line-height: 1.25; color: var(--text);
+  }
+  .prompt-like {
+    position: absolute; bottom: 10px; right: 10px;
+    width: 32px; height: 32px; border-radius: 50%;
+    background: var(--surface); border: 2px solid var(--text);
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text); font-size: 14px; cursor: pointer;
+    box-shadow: 2px 2px 0 0 #000;
+  }
+  .prompt-like:hover { background: var(--primary); color: #1a0d04; border-color: #1a0d04; box-shadow: 2px 2px 0 0 #1a0d04; }
+
+  /* ── CHAT LIST ─────────────────────────────────── */
+  #chatlist .chat-list { padding: 0 22px 96px; display: flex; flex-direction: column; gap: 12px; }
+  .chat-row {
+    display: flex; gap: 14px; align-items: center;
+    padding: 14px;
+    background: var(--surface); border: 2px solid var(--border); border-radius: 14px;
+    box-shadow: 4px 4px 0 0 var(--border);
+    cursor: pointer;
+  }
+  .chat-row.live { border-color: var(--live); box-shadow: 4px 4px 0 0 var(--live); }
+  .chat-row.unread { border-color: var(--primary); box-shadow: 4px 4px 0 0 var(--primary); }
+  .chat-row-body { flex: 1; min-width: 0; }
+  .chat-row-top {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+  }
+  .chat-row-name { font-family: var(--display); font-weight: 700; font-size: 16px; }
+  .chat-row-time { font-family: var(--display); font-size: 11px; color: var(--text-subtle); }
+  .chat-row-preview {
+    margin-top: 4px; font-size: 13px; color: var(--text-muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .chat-row-tag {
+    display: inline-flex; align-items: center; gap: 4px;
+    margin-top: 6px;
+    font-family: var(--display); font-size: 10px; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--live);
+  }
+  .chat-row.unread .chat-row-name::after {
+    content: ''; display: inline-block; vertical-align: middle;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--primary); margin-left: 8px;
+  }
+
+  /* ── CHAT ───────────────────────────────────────── */
+  .chat-header {
+    display: flex; align-items: center; gap: 14px;
+    padding: 4px 22px 14px;
+    border-bottom: 2px solid var(--border);
+  }
+  .chat-header .back-btn {
+    width: 40px; height: 40px; border-radius: 12px;
+    background: var(--surface); border: 2px solid var(--border);
+    color: var(--text); font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 3px 3px 0 0 var(--border);
+  }
+  .chat-header .avatar { width: 40px; height: 40px; font-size: 14px; }
+  .chat-name-block { flex: 1; }
+  .chat-h-name { font-family: var(--display); font-weight: 700; font-size: 17px; }
+  .chat-h-sub { font-family: var(--display); font-size: 11px; color: var(--text-muted); letter-spacing: 0.5px; }
+  .chat-context-banner {
+    margin: 14px 22px 0;
+    padding: 12px 14px;
+    background: var(--surface); border: 2px solid var(--live); border-radius: 12px;
+    box-shadow: 3px 3px 0 0 var(--live);
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .ctx-text { font-family: var(--display); font-size: 13px; font-weight: 600; color: var(--text); }
+  .ctx-text .em { color: var(--live); font-weight: 700; }
+  .chat-body {
+    flex: 1; overflow-y: auto;
+    padding: 18px 22px 130px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .bubble {
+    max-width: 78%; padding: 10px 14px; border-radius: 14px;
+    font-size: 14px; line-height: 1.35;
+    border: 2px solid var(--border);
+  }
+  .bubble.them { align-self: flex-start; background: var(--surface); color: var(--text); }
+  .bubble.me { align-self: flex-end; background: var(--primary); color: #1a0d04; border-color: #1a0d04; }
+  .bubble-meta {
+    font-family: var(--display); font-size: 10px; color: var(--text-subtle);
+    text-transform: uppercase; letter-spacing: 1.5px;
+    padding: 0 4px;
+  }
+  .chat-input-wrap {
+    position: absolute; bottom: 76px; left: 0; right: 0;
+    padding: 12px 16px; background: var(--canvas);
+    border-top: 2px solid var(--border);
+    display: flex; gap: 10px; align-items: center;
+  }
+  .chat-input {
+    flex: 1; padding: 12px 16px; border-radius: 14px;
+    background: var(--surface); border: 2px solid var(--border);
+    color: var(--text); font-family: var(--body); font-size: 14px;
+    outline: none;
+  }
+  .chat-input:focus { border-color: var(--primary); }
+  .chat-send {
+    width: 46px; height: 46px; border-radius: 12px;
+    background: var(--primary); color: #1a0d04;
+    border: 2px solid #1a0d04;
+    font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 3px 3px 0 0 #1a0d04;
+  }
+
+  /* ── RAPID FIRE ─────────────────────────────────── */
+  #rapidfire { padding: 0; }
+  .rf-header { padding: 4px 22px 14px; display: flex; justify-content: space-between; align-items: center; }
+  .rf-close { width: 36px; height: 36px; border-radius: 10px; background: var(--surface); border: 2px solid var(--border); color: var(--text); font-size: 16px; cursor: pointer; }
+  .rf-badge {
+    font-family: var(--display); font-size: 10px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase; color: var(--primary);
+    padding: 6px 12px; border: 2px solid var(--primary); border-radius: 999px;
+  }
+  .rf-progress {
+    margin: 0 22px 14px; display: flex; gap: 4px;
+  }
+  .rf-progress-seg {
+    flex: 1; height: 4px; border-radius: 2px; background: var(--surface-2);
+  }
+  .rf-progress-seg.done { background: var(--primary); }
+  .rf-timer-strip {
+    margin: 0 22px 24px; display: flex; align-items: center; gap: 12px;
+  }
+  .rf-timer-bar { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; border: 1px solid var(--border); }
+  .rf-timer-fill { height: 100%; background: var(--primary); transition: width 1s linear; }
+  .rf-timer-num { font-family: var(--display); font-weight: 700; font-size: 28px; min-width: 36px; text-align: right; color: var(--text); }
+  .rf-question-wrap { flex: 1; padding: 0 22px; display: flex; flex-direction: column; }
+  .rf-q-label { font-family: var(--display); font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); }
+  .rf-question {
+    margin-top: 12px;
+    font-family: var(--serif); font-style: italic;
+    font-size: 26px; line-height: 1.2; color: var(--text);
+  }
+  .rf-input-row {
+    margin-top: auto; padding: 16px 0 24px;
+    display: flex; gap: 10px;
+  }
+  .rf-input {
+    flex: 1; padding: 14px 16px; border-radius: 14px;
+    background: var(--surface); border: 2px solid var(--border);
+    color: var(--text); font-family: var(--body); font-size: 14px;
+    outline: none; resize: none;
+  }
+  .rf-input:focus { border-color: var(--primary); }
+  .rf-send { width: 48px; height: 48px; border-radius: 14px; background: var(--primary); color: #1a0d04; border: 2px solid #1a0d04; font-size: 20px; cursor: pointer; box-shadow: 3px 3px 0 0 #1a0d04; align-self: center; }
+
+  .rf-answers { display: flex; flex-direction: column; gap: 14px; margin-top: 18px; }
+  .rf-answer-card {
+    padding: 16px; border-radius: 14px; border: 2px solid var(--border);
+    background: var(--surface);
+  }
+  .rf-answer-card .who { font-family: var(--display); font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+  .rf-answer-card .what { font-family: var(--serif); font-style: italic; font-size: 17px; color: var(--text); line-height: 1.3; }
+  .rf-answer-card.me { border-color: var(--cool); box-shadow: 4px 4px 0 0 var(--cool); }
+  .rf-answer-card.me .who { color: var(--cool); }
+  .rf-answer-card.them { border-color: var(--hot); box-shadow: 4px 4px 0 0 var(--hot); }
+  .rf-answer-card.them .who { color: var(--hot); }
+
+  /* ── WE MET screen ───────────────────────────── */
+  #weMet { padding: 0; }
+  .wm-hero {
+    padding: 60px 22px 32px; text-align: center;
+  }
+  .wm-stamp {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 96px; height: 96px;
+    border-radius: 20px;
+    background: var(--primary); color: #1a0d04;
+    font-size: 48px;
+    border: 3px solid #1a0d04;
+    box-shadow: 6px 6px 0 0 #1a0d04;
+    transform: rotate(-6deg);
+    margin: 0 auto 28px;
+  }
+  .wm-title {
+    font-family: var(--display); font-weight: 700; font-size: 36px;
+    line-height: 1.05; letter-spacing: -1px;
+  }
+  .wm-title .em { font-family: var(--serif); font-style: italic; color: var(--primary); }
+  .wm-sub {
+    margin-top: 10px;
+    font-family: var(--body); font-size: 15px; color: var(--text-muted);
+    line-height: 1.4;
+  }
+  .wm-pair {
+    margin: 36px 22px 0;
+    display: flex; align-items: center; justify-content: center; gap: 14px;
+  }
+  .wm-pair .avatar { width: 80px; height: 80px; border-radius: 24px; font-size: 28px; box-shadow: 4px 4px 0 0 var(--border); }
+  .wm-link {
+    font-family: var(--display); font-weight: 700; font-size: 28px; color: var(--primary);
+  }
+  .wm-actions {
+    padding: 36px 22px 0;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .wm-perk {
+    margin: 28px 22px 0; padding: 16px;
+    background: rgba(184,255,92,0.08);
+    border: 2px solid var(--live); border-radius: 14px;
+    box-shadow: 4px 4px 0 0 var(--live);
+  }
+  .wm-perk-label { font-family: var(--display); font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--live); }
+  .wm-perk-title { margin-top: 4px; font-family: var(--display); font-weight: 700; font-size: 18px; color: var(--text); }
+  .wm-perk-sub { margin-top: 4px; font-family: var(--serif); font-style: italic; font-size: 13px; color: var(--text-muted); }
+
+  /* ── PERKS screen (replaces premium) ─────────── */
+  #perks .perks-hero {
+    padding: 8px 22px 24px;
+  }
+  #perks h1.screen-title { font-size: 36px; }
+  #perks .perks-hero .sub { margin-top: 8px; font-family: var(--serif); font-style: italic; font-size: 16px; color: var(--text-muted); line-height: 1.3; max-width: 280px; }
+  #perks .perk-list { padding: 0 22px 96px; display: flex; flex-direction: column; gap: 14px; }
+  .perk-card {
+    background: var(--surface); border: 2px solid var(--border); border-radius: 16px;
+    box-shadow: 4px 4px 0 0 var(--border);
+    overflow: hidden;
+  }
+  .perk-banner {
+    height: 90px; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 40px;
+  }
+  .perk-card.hot .perk-banner { background: linear-gradient(135deg, var(--hot), #8A1F4E); }
+  .perk-card.amber .perk-banner { background: linear-gradient(135deg, var(--primary), var(--primary-deep)); }
+  .perk-card.cool .perk-banner { background: linear-gradient(135deg, var(--cool), #3F7B8E); }
+  .perk-body { padding: 16px; }
+  .perk-venue { font-family: var(--display); font-weight: 700; font-size: 17px; }
+  .perk-deal { margin-top: 4px; font-family: var(--serif); font-style: italic; font-size: 15px; color: var(--text-muted); line-height: 1.3; }
+  .perk-fine { margin-top: 8px; font-family: var(--display); font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-subtle); }
+
+  /* ── Screen switcher (dev only) ────────────────── */
+  .switcher {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    max-width: 423px; justify-content: center;
+    margin-top: 4px;
+  }
+  .switcher button {
+    background: rgba(245,239,230,0.04);
+    border: 1px solid rgba(245,239,230,0.12);
+    color: rgba(245,239,230,0.55);
+    font-family: var(--display); font-size: 10px; font-weight: 600;
+    letter-spacing: 1px; text-transform: uppercase;
+    padding: 7px 11px; border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .switcher button:hover { color: var(--text); border-color: var(--primary); }
+  .switcher button.active { background: var(--primary); color: #1a0d04; border-color: var(--primary); }
+
+  /* Utility */
+  .hidden { display: none !important; }
+  .grow { flex: 1; }
+</style>
+</head>
+<body>
+
+<div class="device-scene" id="deviceScene">
+  <div class="device-label">Potion · iPhone Preview</div>
+
+  <div class="device-frame">
+    <div class="device-body"></div>
+    <div class="btn-action"></div>
+    <div class="btn-vol-up"></div>
+    <div class="btn-vol-down"></div>
+    <div class="btn-power"></div>
+
+    <div class="phone">
+      <div class="dynamic-island"></div>
+      <div class="status-bar-overlay">
+        <span>9:41</span>
+        <div class="status-right">
+          <span style="font-size:13px;">●●●●</span>
+          <span style="font-size:13px;">▲</span>
+          <div class="battery"><div class="battery-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="screen-wrap">
+
+        <!-- ═════════ VENUE MAP (home) ═════════ -->
+        <div class="screen active" id="venueMap">
+          <div class="safe-top"></div>
+          <div class="topbar">
+            <div class="wordmark">Potion<span class="accent">.</span></div>
+            <button class="icon-btn">⚙</button>
+          </div>
+          <div style="padding: 0 22px 14px;">
+            <div class="screen-eyebrow">Tonight · within 1mi</div>
+            <h1 class="screen-title">where's the<br><span style="font-family:var(--serif);font-style:italic;color:var(--primary);">vibe</span> right now?</h1>
+          </div>
+
+          <div class="map-canvas">
+            <div class="map-streets"></div>
+
+            <div class="you-here" style="top: 55%; left: 48%"></div>
+
+            <div class="map-pin" style="top: 32%; left: 28%;">
+              <div class="pulse-aura"></div>
+              <div class="pin-bubble live"><span class="pulse-dot" style="background:#0a1700"></span>23</div>
+              <div class="pin-stem"></div>
+            </div>
+            <div class="map-pin" style="top: 22%; left: 62%;">
+              <div class="pin-bubble amber">8</div>
+              <div class="pin-stem"></div>
+            </div>
+            <div class="map-pin" style="top: 68%; left: 72%;">
+              <div class="pin-bubble hot">14</div>
+              <div class="pin-stem"></div>
+            </div>
+            <div class="map-pin" style="top: 80%; left: 22%;">
+              <div class="pin-bubble">3</div>
+              <div class="pin-stem"></div>
+            </div>
+          </div>
+
+          <div class="venue-list">
+            <div class="venue-row live" onclick="showScreen('venueDetail')">
+              <div class="venue-thumb bar">🍸</div>
+              <div class="venue-info">
+                <div class="venue-name">The Alchemist</div>
+                <div class="venue-meta">0.1mi · Hardman St</div>
+                <div class="venue-vibes">
+                  <span class="venue-vibe-chip">spicy</span>
+                  <span class="venue-vibe-chip">low lighting</span>
+                </div>
+              </div>
+              <div class="venue-count">
+                <span class="pulse-dot"></span>
+                <span class="num">23 here</span>
+              </div>
+            </div>
+
+            <div class="venue-row" onclick="showScreen('venueDetail')">
+              <div class="venue-thumb club">🎵</div>
+              <div class="venue-info">
+                <div class="venue-name">Fabric</div>
+                <div class="venue-meta">0.8mi · Charterhouse St</div>
+                <div class="venue-vibes">
+                  <span class="venue-vibe-chip">loud</span>
+                  <span class="venue-vibe-chip">sweaty</span>
+                </div>
+              </div>
+              <div class="venue-count">
+                <span style="color:var(--hot);font-size:14px;">♦</span>
+                <span class="num">14 here</span>
+              </div>
+            </div>
+
+            <div class="venue-row" onclick="showScreen('venueDetail')">
+              <div class="venue-thumb jazz">🎷</div>
+              <div class="venue-info">
+                <div class="venue-name">Ronnie Scott's</div>
+                <div class="venue-meta">1.2mi · Frith St</div>
+                <div class="venue-vibes">
+                  <span class="venue-vibe-chip">midnight</span>
+                  <span class="venue-vibe-chip">wine</span>
+                </div>
+              </div>
+              <div class="venue-count">
+                <span style="color:var(--primary);font-size:14px;">●</span>
+                <span class="num">8 here</span>
+              </div>
+            </div>
+
+            <div class="venue-row" onclick="showScreen('venueDetail')">
+              <div class="venue-thumb cafe">☕</div>
+              <div class="venue-info">
+                <div class="venue-name">Workshop Coffee</div>
+                <div class="venue-meta">0.3mi · Wigmore St</div>
+                <div class="venue-vibes">
+                  <span class="venue-vibe-chip">books</span>
+                  <span class="venue-vibe-chip">soft hum</span>
+                </div>
+              </div>
+              <div class="venue-count">
+                <span style="color:var(--text-subtle);font-size:14px;">○</span>
+                <span class="num">3 here</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-bar">
+            <button class="tab-btn active" onclick="switchTab('venueMap')"><span class="tab-icon">📍</span>Nearby</button>
+            <button class="tab-btn" onclick="switchTab('chatlist')"><span class="tab-icon">✉</span>Inbox</button>
+            <button class="tab-btn" onclick="switchTab('perks')"><span class="tab-icon">★</span>Perks</button>
+            <button class="tab-btn" onclick="switchTab('profile')"><span class="tab-icon">◐</span>You</button>
+          </div>
+        </div>
+
+        <!-- ═════════ VENUE DETAIL ═════════ -->
+        <div class="screen" id="venueDetail">
+          <button class="back-btn" onclick="showScreen('venueMap', 'left')">←</button>
+          <div class="sheet-hero">
+            <div class="hero-content">
+              <div class="screen-eyebrow" style="color:rgba(245,239,230,0.85)">Right now</div>
+              <h1 class="screen-title" style="color:var(--text);font-size:34px;">The <span style="font-family:var(--serif);font-style:italic;color:var(--primary);">Alchemist</span></h1>
+              <div style="margin-top:6px;color:rgba(245,239,230,0.7);font-size:13px;font-family:var(--display);letter-spacing:0.3px;">3 Hardman St · open until 2am</div>
+            </div>
+          </div>
+          <div class="sheet-body">
+            <div class="here-now-bar">
+              <div>
+                <div class="label"><span class="pulse-dot"></span> Here now</div>
+                <div class="count">23 people</div>
+              </div>
+              <button class="btn primary sm" onclick="showScreen('weMet')">I'm here too →</button>
+            </div>
+
+            <div class="sticker-card">
+              <div class="screen-eyebrow">Voice intros · tap to play</div>
+              <div class="person-row">
+                <div class="avatar av-hot">J</div>
+                <div class="person-info">
+                  <div class="person-name">Jade, 24</div>
+                  <div class="person-prompt">"by the dance floor — green slip dress, looking confused"</div>
+                </div>
+                <button class="voice-btn">▶</button>
+              </div>
+              <div class="person-row">
+                <div class="avatar av-cool">K</div>
+                <div class="person-info">
+                  <div class="person-name">Kezia, 27</div>
+                  <div class="person-prompt">"at the bar — second martini, do not judge"</div>
+                </div>
+                <button class="voice-btn">▶</button>
+              </div>
+              <div class="person-row">
+                <div class="avatar av-cream">R</div>
+                <div class="person-info">
+                  <div class="person-name">Raya, 25</div>
+                  <div class="person-prompt">"on the patio with a friend — come say hi i guess"</div>
+                </div>
+                <button class="voice-btn">▶</button>
+              </div>
+              <div class="person-row">
+                <div class="avatar av-amber">M</div>
+                <div class="person-info">
+                  <div class="person-name">Maya, 26</div>
+                  <div class="person-prompt">"upstairs, red lipstick, sober. brave choice."</div>
+                </div>
+                <button class="voice-btn">▶</button>
+              </div>
+            </div>
+
+            <div style="display:flex;gap:10px;">
+              <button class="btn primary full" onclick="showScreen('weMet')">Drop a pin · "I'm here"</button>
+            </div>
+            <div style="text-align:center;font-family:var(--display);font-size:11px;color:var(--text-subtle);letter-spacing:1.5px;text-transform:uppercase;">
+              Pin lasts 4 hours — auto-removes when you leave
+            </div>
+          </div>
+        </div>
+
+        <!-- ═════════ WE MET — match moment ═════════ -->
+        <div class="screen" id="weMet">
+          <div class="safe-top"></div>
+          <button class="back-btn" style="position:absolute;top:56px;left:18px;width:40px;height:40px;border-radius:12px;background:var(--surface);border:2px solid var(--border);color:var(--text);font-size:18px;cursor:pointer;z-index:10;" onclick="showScreen('venueDetail','left')">←</button>
+          <div class="wm-hero">
+            <div class="wm-stamp">✓</div>
+            <h1 class="wm-title">you<br><span class="em">met.</span></h1>
+            <div class="wm-sub">jade just dropped her pin too.<br>chat unlocked. perks unlocked.</div>
+          </div>
+          <div class="wm-pair">
+            <div class="avatar av-amber">M</div>
+            <div class="wm-link">×</div>
+            <div class="avatar av-hot">J</div>
+          </div>
+          <div class="wm-actions">
+            <button class="btn primary full" onclick="showScreen('chat')">Say hi → chat</button>
+            <button class="btn full" onclick="showScreen('rapidfire')">Skip small talk · Rapid Fire</button>
+          </div>
+          <div class="wm-perk">
+            <div class="wm-perk-label">★ venue perk unlocked</div>
+            <div class="wm-perk-title">two free shots at The Alchemist</div>
+            <div class="wm-perk-sub">show this screen at the bar. valid until 2am tonight.</div>
+          </div>
+        </div>
+
+        <!-- ═════════ PROFILE ═════════ -->
+        <div class="screen" id="profile">
+          <div class="safe-top"></div>
+          <div class="topbar" style="padding-bottom: 8px;">
+            <div class="wordmark">you<span class="accent">.</span></div>
+            <button class="icon-btn">✎</button>
+          </div>
+          <div class="pf-top">
+            <div class="pf-id">
+              <div class="pf-avatar">M</div>
+              <div>
+                <div class="pf-name">Maya, 26</div>
+                <div class="pf-sub">SHE/HER · 1.2mi away · london</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="voice-intro">
+            <button class="voice-play">▶</button>
+            <div class="voice-meta">
+              <div class="voice-label">15s voice intro</div>
+              <div class="voice-title">"hi — i'm awkward on apps, less awkward in person"</div>
+            </div>
+            <div class="voice-wave">
+              <span style="height:8px"></span><span style="height:14px"></span><span style="height:20px"></span><span style="height:12px"></span><span style="height:18px"></span><span style="height:10px"></span><span style="height:16px"></span><span style="height:22px"></span><span style="height:8px"></span><span style="height:14px"></span>
+            </div>
+          </div>
+
+          <div style="padding: 0 22px 14px;">
+            <div class="screen-eyebrow">your moments · 6 of 8</div>
+          </div>
+
+          <div class="prompt-grid">
+            <div class="prompt-cell photo hot">🎶</div>
+            <div class="prompt-cell text">
+              <div class="prompt-q">currently obsessed with</div>
+              <div class="prompt-a">cold soba noodles. taking submissions for the best in london.</div>
+              <button class="prompt-like">♥</button>
+            </div>
+            <div class="prompt-cell text wide">
+              <div class="prompt-q">my simple pleasure</div>
+              <div class="prompt-a">"sunday markets where i pretend i'll cook the produce i bought."</div>
+              <button class="prompt-like">♥</button>
+            </div>
+            <div class="prompt-cell photo amber">☕</div>
+            <div class="prompt-cell photo cool">🌊</div>
+            <div class="prompt-cell text tall">
+              <div class="prompt-q">green flag i look for</div>
+              <div class="prompt-a">"remembers a small thing i mentioned a month ago without trying."</div>
+              <button class="prompt-like">♥</button>
+            </div>
+          </div>
+
+          <div class="tab-bar">
+            <button class="tab-btn" onclick="switchTab('venueMap')"><span class="tab-icon">📍</span>Nearby</button>
+            <button class="tab-btn" onclick="switchTab('chatlist')"><span class="tab-icon">✉</span>Inbox</button>
+            <button class="tab-btn" onclick="switchTab('perks')"><span class="tab-icon">★</span>Perks</button>
+            <button class="tab-btn active" onclick="switchTab('profile')"><span class="tab-icon">◐</span>You</button>
+          </div>
+        </div>
+
+        <!-- ═════════ CHAT LIST ═════════ -->
+        <div class="screen" id="chatlist">
+          <div class="safe-top"></div>
+          <div class="topbar" style="padding-bottom: 8px;">
+            <div class="wordmark">inbox<span class="accent">.</span></div>
+            <button class="icon-btn">⚲</button>
+          </div>
+          <div style="padding: 0 22px 16px;">
+            <div class="screen-eyebrow">3 active · 1 you met irl</div>
+          </div>
+
+          <div class="chat-list">
+            <div class="chat-row live" onclick="showScreen('chat')">
+              <div class="avatar av-hot">J</div>
+              <div class="chat-row-body">
+                <div class="chat-row-top">
+                  <div class="chat-row-name">Jade</div>
+                  <div class="chat-row-time">now</div>
+                </div>
+                <div class="chat-row-preview">found you. red lipstick is doing work.</div>
+                <div class="chat-row-tag"><span class="pulse-dot"></span> Both at The Alchemist</div>
+              </div>
+            </div>
+
+            <div class="chat-row unread" onclick="showScreen('chat')">
+              <div class="avatar av-cool">K</div>
+              <div class="chat-row-body">
+                <div class="chat-row-top">
+                  <div class="chat-row-name">Kezia</div>
+                  <div class="chat-row-time">14m</div>
+                </div>
+                <div class="chat-row-preview">okay but the playlist is genuinely unhinged tonight</div>
+              </div>
+            </div>
+
+            <div class="chat-row" onclick="showScreen('chat')">
+              <div class="avatar av-cream">R</div>
+              <div class="chat-row-body">
+                <div class="chat-row-top">
+                  <div class="chat-row-name">Raya</div>
+                  <div class="chat-row-time">2h</div>
+                </div>
+                <div class="chat-row-preview">"midnight jazz, wine 🎷"</div>
+              </div>
+            </div>
+
+            <div class="chat-row" onclick="showScreen('chat')">
+              <div class="avatar av-amber">S</div>
+              <div class="chat-row-body">
+                <div class="chat-row-top">
+                  <div class="chat-row-name">Sasha</div>
+                  <div class="chat-row-time">yesterday</div>
+                </div>
+                <div class="chat-row-preview">if we don't go to this market i'll be devastated</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-bar">
+            <button class="tab-btn" onclick="switchTab('venueMap')"><span class="tab-icon">📍</span>Nearby</button>
+            <button class="tab-btn active" onclick="switchTab('chatlist')"><span class="tab-icon">✉</span>Inbox</button>
+            <button class="tab-btn" onclick="switchTab('perks')"><span class="tab-icon">★</span>Perks</button>
+            <button class="tab-btn" onclick="switchTab('profile')"><span class="tab-icon">◐</span>You</button>
+          </div>
+        </div>
+
+        <!-- ═════════ CHAT ═════════ -->
+        <div class="screen" id="chat">
+          <div class="safe-top"></div>
+          <div class="chat-header">
+            <button class="back-btn" onclick="showScreen('chatlist','left')">←</button>
+            <div class="avatar av-hot">J</div>
+            <div class="chat-name-block">
+              <div class="chat-h-name">Jade</div>
+              <div class="chat-h-sub">⚲ at The Alchemist · 24</div>
+            </div>
+            <button class="icon-btn">⋯</button>
+          </div>
+
+          <div class="chat-context-banner">
+            <div class="ctx-text"><span class="em">you're both at The Alchemist</span> right now — find each other?</div>
+            <button class="btn primary sm" onclick="showScreen('weMet')">We met →</button>
+          </div>
+
+          <div class="chat-body">
+            <div class="bubble them">hey 👋 was your voice intro real or did u rehearse</div>
+            <div class="bubble-meta" style="align-self:flex-start">7:42pm</div>
+            <div class="bubble me">deeply rehearsed. like 6 takes.</div>
+            <div class="bubble me">you?</div>
+            <div class="bubble-meta" style="align-self:flex-end">7:43pm</div>
+            <div class="bubble them">one take. you can't tell?</div>
+            <div class="bubble them">where are you in here</div>
+            <div class="bubble-meta" style="align-self:flex-start">7:45pm</div>
+            <div class="bubble me">just walked in. red lipstick, black blazer.</div>
+            <div class="bubble-meta" style="align-self:flex-end">just now</div>
+          </div>
+
+          <div class="chat-input-wrap">
+            <button class="icon-btn" style="width:46px;height:46px;">🎙</button>
+            <input class="chat-input" placeholder="message jade…">
+            <button class="chat-send">↑</button>
+          </div>
+        </div>
+
+        <!-- ═════════ RAPID FIRE ═════════ -->
+        <div class="screen" id="rapidfire">
+          <div class="safe-top"></div>
+          <div class="rf-header">
+            <button class="rf-close" onclick="showScreen('chat','left')">×</button>
+            <div class="rf-badge">⚡ Rapid Fire</div>
+            <div style="width:36px"></div>
+          </div>
+
+          <div class="rf-progress">
+            <div class="rf-progress-seg done"></div>
+            <div class="rf-progress-seg done"></div>
+            <div class="rf-progress-seg done" id="rfSeg3"></div>
+            <div class="rf-progress-seg" id="rfSeg4"></div>
+            <div class="rf-progress-seg" id="rfSeg5"></div>
+          </div>
+
+          <div class="rf-timer-strip">
+            <div class="rf-timer-bar"><div class="rf-timer-fill" id="rfTimerFill" style="width:80%"></div></div>
+            <div class="rf-timer-num" id="rfTimerNum">12</div>
+          </div>
+
+          <div class="rf-question-wrap">
+            <div class="rf-q-label">Question 3 of 5</div>
+            <div class="rf-question" id="rfQuestion">"what's a green flag most people wouldn't list but you absolutely notice?"</div>
+
+            <div class="rf-answers" id="rfAnswers">
+              <div class="rf-answer-card me">
+                <div class="who">You said</div>
+                <div class="what">— "they remember tiny details. they put their phone face-down at dinner."</div>
+              </div>
+              <div class="rf-answer-card them">
+                <div class="who">Jade said</div>
+                <div class="what">— "they know how they like their coffee and they don't apologize for it."</div>
+              </div>
+            </div>
+
+            <div class="rf-input-row hidden" id="rfInputRow">
+              <textarea class="rf-input" id="rfInput" placeholder="type fast…" rows="2"></textarea>
+              <button class="rf-send" onclick="rfAdvance()">↑</button>
+            </div>
+          </div>
+
+          <div style="padding:16px 22px 24px;">
+            <button class="btn primary full" onclick="rfNext()">Next question →</button>
+          </div>
+        </div>
+
+        <!-- ═════════ PERKS ═════════ -->
+        <div class="screen" id="perks">
+          <div class="safe-top"></div>
+          <div class="topbar">
+            <div class="wordmark">perks<span class="accent">.</span></div>
+            <button class="icon-btn">?</button>
+          </div>
+          <div class="perks-hero">
+            <div class="screen-eyebrow">earned · 3 unlocked tonight</div>
+            <h1 class="screen-title">free<br><span style="font-family:var(--serif);font-style:italic;color:var(--primary);">stuff</span> at venues you went to.</h1>
+            <div class="sub">meet someone irl through potion → the venue throws something free at you. that's the deal.</div>
+          </div>
+
+          <div class="perk-list">
+            <div class="perk-card hot">
+              <div class="perk-banner">🍸</div>
+              <div class="perk-body">
+                <div class="perk-venue">The Alchemist</div>
+                <div class="perk-deal">"two free shots when you both confirm you met. tonight only."</div>
+                <div class="perk-fine">⚲ expires 2am · 1 person met here</div>
+                <div style="margin-top:12px;display:flex;gap:8px;">
+                  <button class="btn primary sm">Redeem at bar</button>
+                  <button class="btn ghost sm">Details</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="perk-card amber">
+              <div class="perk-banner">☕</div>
+              <div class="perk-body">
+                <div class="perk-venue">Workshop Coffee</div>
+                <div class="perk-deal">"first date on us — two flat whites + a pastry to share."</div>
+                <div class="perk-fine">⚲ valid this week</div>
+              </div>
+            </div>
+
+            <div class="perk-card cool">
+              <div class="perk-banner">🎷</div>
+              <div class="perk-body">
+                <div class="perk-venue">Ronnie Scott's</div>
+                <div class="perk-deal">"two seats at the late set — show up together, we'll find you a table."</div>
+                <div class="perk-fine">⚲ select fridays</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tab-bar">
+            <button class="tab-btn" onclick="switchTab('venueMap')"><span class="tab-icon">📍</span>Nearby</button>
+            <button class="tab-btn" onclick="switchTab('chatlist')"><span class="tab-icon">✉</span>Inbox</button>
+            <button class="tab-btn active" onclick="switchTab('perks')"><span class="tab-icon">★</span>Perks</button>
+            <button class="tab-btn" onclick="switchTab('profile')"><span class="tab-icon">◐</span>You</button>
+          </div>
+        </div>
+
+      </div><!-- screen-wrap -->
+    </div><!-- phone -->
+
+    <div class="device-bottom">
+      <div class="usbc-port"></div>
+      <div class="speaker-holes">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+    </div>
+
+  </div><!-- device-frame -->
+
+  <div class="device-hint">tap pins, rows, buttons · everything is wired</div>
+
+  <div class="switcher" id="switcher">
+    <button data-s="venueMap" class="active">Map</button>
+    <button data-s="venueDetail">Venue</button>
+    <button data-s="weMet">We Met</button>
+    <button data-s="chat">Chat</button>
+    <button data-s="chatlist">Inbox</button>
+    <button data-s="rapidfire">Rapid Fire</button>
+    <button data-s="profile">Profile</button>
+    <button data-s="perks">Perks</button>
+  </div>
+
+</div><!-- device-scene -->
+
+<script>
+  function fitDevice() {
+    const scene = document.getElementById('deviceScene');
+    const padH = 48, padV = 130;
+    const dw = 423, dh = 904 + 28 + 24 + 50;
+    const scale = Math.min(1, (window.innerWidth - padH) / dw, (window.innerHeight - padV) / dh);
+    scene.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fitDevice);
+  fitDevice();
+
+  let currentScreen = 'venueMap';
+  function showScreen(id, direction = 'right') {
+    const cur = document.getElementById(currentScreen);
+    const next = document.getElementById(id);
+    if (!next || id === currentScreen) return;
+    cur.classList.remove('active');
+    cur.classList.add('slide-left');
+    next.style.transform = direction === 'right' ? 'translateX(20px)' : 'translateX(-20px)';
+    next.classList.add('active');
+    setTimeout(() => { cur.classList.remove('slide-left'); cur.style.transform = ''; }, 280);
+    currentScreen = id;
+    document.querySelectorAll('.switcher button').forEach(b => b.classList.toggle('active', b.dataset.s === id));
+  }
+  function switchTab(id) { showScreen(id); }
+
+  document.querySelectorAll('.switcher button').forEach(btn => {
+    btn.addEventListener('click', () => showScreen(btn.dataset.s));
+  });
+
+  // ── Rapid Fire interaction ─────────────────
+  let rfSeconds = 12;
+  let rfQNum = 3;
+  let rfTimer = setInterval(() => {
+    if (currentScreen !== 'rapidfire') return;
+    rfSeconds = Math.max(0, rfSeconds - 1);
+    document.getElementById('rfTimerNum').textContent = rfSeconds;
+    document.getElementById('rfTimerFill').style.width = (rfSeconds / 15 * 100) + '%';
+    if (rfSeconds <= 4) document.getElementById('rfTimerFill').style.background = 'var(--hot)';
+  }, 1000);
+
+  function rfNext() {
+    rfQNum++;
+    rfSeconds = 15;
+    document.getElementById('rfTimerFill').style.background = 'var(--primary)';
+    if (rfQNum === 4) document.getElementById('rfSeg4').classList.add('done');
+    if (rfQNum === 5) document.getElementById('rfSeg5').classList.add('done');
+    if (rfQNum > 5) {
+      showScreen('chat', 'left');
+      return;
+    }
+    document.querySelector('.rf-q-label').textContent = `Question ${rfQNum} of 5`;
+    const qs = [
+      '',
+      '',
+      '',
+      '"if you got 24h with the city to yourself, what\'s your first move?"',
+      '"describe your perfect date in exactly three words."'
+    ];
+    document.getElementById('rfQuestion').textContent = qs[rfQNum] || '';
+    document.getElementById('rfAnswers').innerHTML = '';
+  }
+</script>
+
+</body>
+</html>
