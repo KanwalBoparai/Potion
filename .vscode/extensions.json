@@ -1,0 +1,24 @@
+{
+  "recommendations": [
+    // Already installed — kept for teammates
+    "ritwickdey.liveserver",
+    "esbenp.prettier-vscode",
+
+    // Expo + React Native
+    "expo.vscode-expo-tools",
+    "msjsdiag.vscode-react-native",
+
+    // TypeScript / JS quality
+    "dbaeumer.vscode-eslint",
+    "ms-vscode.vscode-typescript-next",
+
+    // Docker (for the Postgres + Redis stack)
+    "ms-azuretools.vscode-docker",
+
+    // Prisma schema syntax
+    "prisma.prisma",
+
+    // REST testing inside editor
+    "humao.rest-client"
+  ]
+}

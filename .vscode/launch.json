@@ -1,0 +1,96 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+
+    // ── Prototype: open in Simple Browser (no debug needed) ────────────────
+    // Press F5 with prototype.html focused, or select from Run menu.
+    // Uses the same Python server + Simple Browser as the build task.
+    {
+      "name": "📱 Preview Prototype",
+      "type": "node",
+      "request": "launch",
+      "runtimeExecutable": "bash",
+      "runtimeArgs": [
+        "-c",
+        "python3 -m http.server 5500 --directory '${workspaceFolder}' & sleep 1.2 && open 'vscode://command/simpleBrowser.show?args=%5B%22http%3A%2F%2Flocalhost%3A5500%2Fprototype.html%22%5D' && wait"
+      ],
+      "console": "internalConsole",
+      "skipFiles": ["<node_internals>/**"]
+    },
+
+    // ── Expo: Debug on iOS Simulator ──────────────────────────────────────
+    // Requires: Expo Tools extension (expo.vscode-expo-tools) + Expo Go on sim
+    {
+      "name": "🍎 Expo: Debug iOS",
+      "type": "expo",
+      "request": "launch",
+      "platform": "ios",
+      "projectRoot": "${workspaceFolder}/apps/mobile"
+    },
+
+    // ── Expo: Debug on Android Emulator ──────────────────────────────────
+    {
+      "name": "🤖 Expo: Debug Android",
+      "type": "expo",
+      "request": "launch",
+      "platform": "android",
+      "projectRoot": "${workspaceFolder}/apps/mobile"
+    },
+
+    // ── Expo: Debug Web in Simple Browser ────────────────────────────────
+    {
+      "name": "🌐 Expo: Debug Web",
+      "type": "expo",
+      "request": "launch",
+      "platform": "web",
+      "projectRoot": "${workspaceFolder}/apps/mobile"
+    },
+
+    // ── React Native Tools fallback (if Expo extension not installed) ─────
+    {
+      "name": "🍎 RN: Debug iOS (fallback)",
+      "cwd": "${workspaceFolder}/apps/mobile",
+      "type": "reactnative",
+      "request": "launch",
+      "platform": "ios"
+    },
+    {
+      "name": "🤖 RN: Debug Android (fallback)",
+      "cwd": "${workspaceFolder}/apps/mobile",
+      "type": "reactnative",
+      "request": "launch",
+      "platform": "android"
+    },
+
+    // ── Server: Debug Fastify API ─────────────────────────────────────────
+    // Runs the API server with Node.js debugger attached (breakpoints work).
+    {
+      "name": "⚙️ Server: Debug API",
+      "type": "node",
+      "request": "launch",
+      "cwd": "${workspaceFolder}/apps/server",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "skipFiles": ["<node_internals>/**", "${workspaceFolder}/node_modules/**"],
+      "console": "integratedTerminal",
+      "sourceMaps": true,
+      "outFiles": ["${workspaceFolder}/apps/server/dist/**/*.js"],
+      "restart": true
+    }
+
+  ],
+
+  // ── Compound: run server + Expo together with debuggers attached ─────────
+  "compounds": [
+    {
+      "name": "🚀 Debug: Server + Expo iOS",
+      "configurations": ["⚙️ Server: Debug API", "🍎 Expo: Debug iOS"],
+      "stopAll": true
+    },
+    {
+      "name": "🚀 Debug: Server + Expo Android",
+      "configurations": ["⚙️ Server: Debug API", "🤖 Expo: Debug Android"],
+      "stopAll": true
+    }
+  ]
+}

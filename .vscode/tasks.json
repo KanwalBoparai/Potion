@@ -1,0 +1,180 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+
+    // ── ① DEFAULT BUILD: Preview prototype as iPhone in Simple Browser ─────
+    // Press Ctrl+Shift+B (or Cmd+Shift+B on Mac) to run this instantly.
+    // Opens prototype.html inside VS Code — no external browser needed.
+    {
+      "label": "📱 Preview Prototype",
+      "type": "shell",
+      // Start Python HTTP server in background, wait for it to be ready,
+      // then open VS Code's built-in Simple Browser via its command URI.
+      "command": "python3 -m http.server 5500 --directory '${workspaceFolder}' & SERVER_PID=$!; sleep 1.2; open 'vscode://command/simpleBrowser.show?args=%5B%22http%3A%2F%2Flocalhost%3A5500%2Fprototype.html%22%5D'; wait $SERVER_PID",
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": [{ "regexp": "^$", "file": 1, "location": 2, "message": 3 }],
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Serving HTTP on",
+          "endsPattern": "^\\s*$"
+        }
+      },
+      "presentation": {
+        "reveal": "silent",
+        "panel": "dedicated",
+        "label": "Prototype Server"
+      },
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+
+    // ── ② Expo: Start (iOS + Android metro, choose in terminal) ───────────
+    {
+      "label": "📱 Expo: Start",
+      "type": "shell",
+      "command": "npm run mobile",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": [{ "regexp": "^$", "file": 1, "location": 2, "message": 3 }],
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Starting Metro Bundler",
+          "endsPattern": "^\\s*$"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "label": "Expo Metro"
+      },
+      "group": "build"
+    },
+
+    // ── ③ Expo: Web preview inside Simple Browser ─────────────────────────
+    // Runs expo start --web (Metro web) on port 8081, then opens Simple Browser.
+    {
+      "label": "🌐 Expo: Web Preview",
+      "type": "shell",
+      "command": "cd apps/mobile && npx expo start --web & EXPO_PID=$!; sleep 8; open 'vscode://command/simpleBrowser.show?args=%5B%22http%3A%2F%2Flocalhost%3A8081%22%5D'; wait $EXPO_PID",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": [{ "regexp": "^$", "file": 1, "location": 2, "message": 3 }],
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Metro waiting on",
+          "endsPattern": "^\\s*$"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "label": "Expo Web"
+      },
+      "group": "build"
+    },
+
+    // ── ④ Expo: iOS Simulator ─────────────────────────────────────────────
+    {
+      "label": "🍎 Expo: iOS Simulator",
+      "type": "shell",
+      "command": "cd apps/mobile && npx expo start --ios",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": [{ "regexp": "^$", "file": 1, "location": 2, "message": 3 }],
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Metro waiting on",
+          "endsPattern": "^\\s*$"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "label": "Expo iOS"
+      },
+      "group": "build"
+    },
+
+    // ── ⑤ Expo: Android Emulator ─────────────────────────────────────────
+    {
+      "label": "🤖 Expo: Android Emulator",
+      "type": "shell",
+      "command": "cd apps/mobile && npx expo start --android",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": [{ "regexp": "^$", "file": 1, "location": 2, "message": 3 }],
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Metro waiting on",
+          "endsPattern": "^\\s*$"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "label": "Expo Android"
+      },
+      "group": "build"
+    },
+
+    // ── ⑥ Server: Start API ───────────────────────────────────────────────
+    {
+      "label": "⚙️ Server: Start API",
+      "type": "shell",
+      "command": "npm run server",
+      "options": { "cwd": "${workspaceFolder}" },
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": [{ "regexp": "^$", "file": 1, "location": 2, "message": 3 }],
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "Server listening",
+          "endsPattern": "^\\s*$"
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated",
+        "label": "API Server"
+      },
+      "group": "build"
+    },
+
+    // ── ⑦ Docker: Start (Postgres + Redis) ───────────────────────────────
+    {
+      "label": "🐳 Docker: Start",
+      "type": "shell",
+      "command": "npm run docker:up",
+      "options": { "cwd": "${workspaceFolder}" },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      },
+      "group": "build"
+    },
+
+    // ── ⑧ Full Stack: Docker + Server + Expo ─────────────────────────────
+    {
+      "label": "🚀 Full Stack: Start All",
+      "dependsOn": [
+        "🐳 Docker: Start",
+        "⚙️ Server: Start API",
+        "📱 Expo: Start"
+      ],
+      "dependsOrder": "sequence",
+      "group": "build",
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared"
+      }
+    }
+
+  ]
+}

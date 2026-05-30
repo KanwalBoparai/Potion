@@ -1,0 +1,56 @@
+{
+  // ── Editor ────────────────────────────────────────────────────────────────
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  "editor.tabSize": 2,
+  "editor.rulers": [100],
+
+  // ── TypeScript ────────────────────────────────────────────────────────────
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+
+  // ── Files ─────────────────────────────────────────────────────────────────
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/.expo": true,
+    "**/dist": true,
+    "**/.turbo": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/.expo": true,
+    "**/dist": true
+  },
+
+  // ── Live Server ───────────────────────────────────────────────────────────
+  // Serves prototype.html on port 5500 without auto-launching external browser.
+  // Use the "📱 Preview Prototype" task (Ctrl+Shift+B) which opens Simple Browser
+  // automatically via VS Code's internal URI scheme.
+  "liveServer.settings.port": 5501,
+  "liveServer.settings.NoBrowser": true,
+  "liveServer.settings.donotShowInfoMsg": true,
+  "liveServer.settings.root": "/",
+
+  // ── Simple Browser ────────────────────────────────────────────────────────
+  "simpleBrowser.focusLockIndicator.enabled": true,
+
+  // ── Prisma ────────────────────────────────────────────────────────────────
+  "[prisma]": {
+    "editor.defaultFormatter": "Prisma.prisma"
+  },
+
+  // ── ESLint ────────────────────────────────────────────────────────────────
+  "eslint.workingDirectories": [
+    { "directory": "apps/mobile", "changeProcessCWD": true },
+    { "directory": "apps/server", "changeProcessCWD": true }
+  ],
+
+  // ── React Native / Expo ───────────────────────────────────────────────────
+  "reactNativeTools.projectRoot": "${workspaceFolder}/apps/mobile",
+
+  // ── Terminal ──────────────────────────────────────────────────────────────
+  "terminal.integrated.env.osx": {
+    "EXPO_NO_DOTENV": "0"
+  },
+  "C_Cpp.errorSquiggles": "disabled"
+}
